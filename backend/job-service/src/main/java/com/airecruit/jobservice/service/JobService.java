@@ -1,0 +1,151 @@
+package com.airecruit.jobservice.service;
+
+import com.airecruit.jobservice.domain.Job;
+import com.airecruit.jobservice.dto.JobDtos;
+import com.airecruit.jobservice.exception.ApiException;
+import com.airecruit.jobservice.repo.JobRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class JobService {
+    private final JobRepository jobRepository;
+
+    public JobService(JobRepository jobRepository) { this.jobRepository = jobRepository; }
+
+    @Transactional
+    public JobDtos.JobResponse create(UUID recruiterId, String role, JobDtos.JobRequest req) {
+        requireRecruiter(role);
+        Job job = new Job();
+        applyRequest(job, req);
+        job.setRecruiterId(recruiterId);
+        job.setStatus("DRAFT");
+        jobRepository.save(job);
+        return toResponse(job);
+    }
+
+    @Transactional
+    public JobDtos.JobResponse update(UUID id, UUID userId, String role, JobDtos.JobRequest req) {
+        Job job = requireJob(id);
+        requireOwnerOrAdmin(job, userId, role);
+        applyRequest(job, req);
+        jobRepository.save(job);
+        return toResponse(job);
+    }
+
+    @Transactional
+    public JobDtos.JobResponse publish(UUID id, UUID userId, String role) {
+        Job job = requireJob(id);
+        requireOwnerOrAdmin(job, userId, role);
+        job.setStatus("PUBLISHED");
+        job.setPublishedAt(Instant.now());
+        jobRepository.save(job);
+        return toResponse(job);
+    }
+
+    @Transactional
+    public JobDtos.JobResponse close(UUID id, UUID userId, String role) {
+        Job job = requireJob(id);
+        requireOwnerOrAdmin(job, userId, role);
+        job.setStatus("CLOSED");
+        jobRepository.save(job);
+        return toResponse(job);
+    }
+
+    @Transactional
+    public JobDtos.JobResponse moderate(UUID id, String action) {
+        Job job = requireJob(id);
+        if ("approve".equalsIgnoreCase(action)) job.setStatus("PUBLISHED");
+        else if ("reject".equalsIgnoreCase(action)) job.setStatus("MODERATED");
+        else throw new ApiException(HttpStatus.BAD_REQUEST, "Unknown moderation action");
+        jobRepository.save(job);
+        return toResponse(job);
+    }
+
+    @Transactional
+    public void delete(UUID id, UUID userId, String role) {
+        Job job = requireJob(id);
+        requireOwnerOrAdmin(job, userId, role);
+        jobRepository.delete(job);
+    }
+
+    @Transactional(readOnly = true)
+    public JobDtos.JobResponse get(UUID id) { return toResponse(requireJob(id)); }
+
+    @Transactional(readOnly = true)
+    public Page<JobDtos.JobResponse> search(String q, String location, String workMode, String employmentType,
+                                            String status, String skill, Pageable pageable) {
+        Page<Job> jobs;
+        if (status != null && !status.isBlank()) jobs = jobRepository.findByStatus(status, pageable);
+        else jobs = jobRepository.findAll(pageable);
+        var stream = jobs.stream();
+        if (q != null && !q.isBlank()) {
+            String ql = q.toLowerCase();
+            stream = stream.filter(j -> contains(j.getTitle(), ql) || contains(j.getCompanyName(), ql) || contains(j.getDescription(), ql));
+        }
+        if (location != null && !location.isBlank()) stream = stream.filter(j -> contains(j.getLocation(), location));
+        if (workMode != null && !workMode.isBlank()) stream = stream.filter(j -> workMode.equalsIgnoreCase(j.getWorkMode()));
+        if (employmentType != null && !employmentType.isBlank()) stream = stream.filter(j -> employmentType.equalsIgnoreCase(j.getEmploymentType()));
+        if (skill != null && !skill.isBlank()) stream = stream.filter(j -> j.getRequiredSkills().stream().anyMatch(s -> s.equalsIgnoreCase(skill)));
+        List<JobDtos.JobResponse> content = stream.map(this::toResponse).toList();
+        return new org.springframework.data.domain.PageImpl<>(content, pageable, jobs.getTotalElements());
+    }
+
+    @Transactional(readOnly = true)
+    public Page<JobDtos.JobResponse> mine(UUID recruiterId, Pageable pageable) {
+        return jobRepository.findByRecruiterId(recruiterId, pageable).map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public Job requireJobEntity(UUID id) { return requireJob(id); }
+
+    private Job requireJob(UUID id) {
+        return jobRepository.findById(id).orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Job not found"));
+    }
+
+    private void requireRecruiter(String role) {
+        if (!"RECRUITER".equals(role) && !"ADMIN".equals(role)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Only recruiters can manage jobs");
+        }
+    }
+
+    private void requireOwnerOrAdmin(Job job, UUID userId, String role) {
+        if ("ADMIN".equals(role)) return;
+        if (!job.getRecruiterId().equals(userId)) throw new ApiException(HttpStatus.FORBIDDEN, "Not your job offer");
+    }
+
+    private boolean contains(String value, String query) {
+        return value != null && value.toLowerCase().contains(query.toLowerCase());
+    }
+
+    private void applyRequest(Job job, JobDtos.JobRequest req) {
+        job.setCompanyName(req.companyName());
+        job.setTitle(req.title());
+        job.setDescription(req.description());
+        job.setLocation(req.location());
+        job.setWorkMode(req.workMode() == null ? "ONSITE" : req.workMode());
+        job.setEmploymentType(req.employmentType() == null ? "FULL_TIME" : req.employmentType());
+        job.setMinSalary(req.minSalary());
+        job.setMaxSalary(req.maxSalary());
+        job.setCurrency(req.currency() == null ? "DZD" : req.currency());
+        job.setMinExperienceYears(req.minExperienceYears() == null ? 0 : req.minExperienceYears());
+        job.setEducationLevel(req.educationLevel());
+        job.setApplicationDeadline(req.applicationDeadline());
+        job.setRequiredSkills(req.requiredSkills());
+        job.setCategories(req.categories());
+    }
+
+    private JobDtos.JobResponse toResponse(Job j) {
+        return new JobDtos.JobResponse(j.getId(), j.getRecruiterId(), j.getCompanyName(), j.getTitle(), j.getDescription(),
+                j.getLocation(), j.getWorkMode(), j.getEmploymentType(), j.getMinSalary(), j.getMaxSalary(), j.getCurrency(),
+                j.getMinExperienceYears(), j.getEducationLevel(), j.getStatus(), j.getApplicationDeadline(), j.getPublishedAt(),
+                j.getCreatedAt(), j.getRequiredSkills(), j.getCategories());
+    }
+}

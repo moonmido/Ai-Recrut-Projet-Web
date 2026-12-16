@@ -1,0 +1,228 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: airecruit-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-airecruit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-airecruit}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - airecruit-net
+
+  discovery-server:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/discovery-server.Dockerfile
+    container_name: airecruit-discovery
+    ports:
+      - "8761:8761"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - airecruit-net
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/api-gateway.Dockerfile
+    container_name: airecruit-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - airecruit-net
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/auth-service.Dockerfile
+    container_name: airecruit-auth
+    expose:
+      - "8081"
+    environment:
+      DB_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-airecruit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-auth_db}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
+      JWT_ACCESS_EXPIRATION_MS: ${JWT_ACCESS_EXPIRATION_MS:-900000}
+      JWT_REFRESH_EXPIRATION_MS: ${JWT_REFRESH_EXPIRATION_MS:-604800000}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8081/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - airecruit-net
+
+  candidate-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/candidate-service.Dockerfile
+    container_name: airecruit-candidate
+    expose:
+      - "8082"
+    environment:
+      DB_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-airecruit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
+      CANDIDATE_DB_NAME: ${CANDIDATE_DB_NAME:-candidate_db}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
+      CV_STORAGE_PATH: /data/uploads/cv
+    volumes:
+      - cv-uploads:/data/uploads/cv
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      auth-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8082/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - airecruit-net
+
+  job-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/job-service.Dockerfile
+    container_name: airecruit-job
+    expose:
+      - "8083"
+    environment:
+      DB_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-airecruit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
+      JOB_DB_NAME: ${JOB_DB_NAME:-job_db}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - airecruit-net
+
+  application-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/application-service.Dockerfile
+    container_name: airecruit-application
+    expose:
+      - "8084"
+    environment:
+      DB_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-airecruit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
+      APPLICATION_DB_NAME: ${APPLICATION_DB_NAME:-application_db}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      job-service:
+        condition: service_healthy
+      ai-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8084/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - airecruit-net
+
+  ai-service:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/ai-service.Dockerfile
+    container_name: airecruit-ai
+    expose:
+      - "8085"
+    environment:
+      DB_HOST: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-airecruit}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
+      AI_DB_NAME: ${AI_DB_NAME:-ai_db}
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
+      JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      GROQ_BASE_URL: ${GROQ_BASE_URL:-https://api.groq.com/openai/v1}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+      candidate-service:
+        condition: service_healthy
+      job-service:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks:
+      - airecruit-net
+
+volumes:
+  postgres-data:
+  cv-uploads:
+
+networks:
+  airecruit-net:
+    driver: bridge
