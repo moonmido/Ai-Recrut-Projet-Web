@@ -105,13 +105,17 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "jobDetail", key = "'job:' + #id")
     public JobDtos.JobResponse get(UUID id) { return toResponse(requireJob(id)); }
 
     @Transactional(readOnly = true)
-    public Page<JobDtos.JobResponse> search(String q, String location, String workMode, String employmentType,
-                                            String status, String skill, Pageable pageable) {
+    @Cacheable(cacheNames = "jobSearch", key =
+            "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + (#q?:'') + ':' + (#location?:'') + ':' + (#workMode?:'') + ':' + (#employmentType?:'') + ':' + (#status?:'') + ':' + (#skill?:'')")
+    public JobSearchResult search(String q, String location, String workMode, String employmentType,
+                                  String status, String skill, Pageable pageable) {
         Specification<Job> spec = JobSpecifications.search(q, location, workMode, employmentType, status, skill);
-        return jobRepository.findAll(spec, pageable).map(this::toResponse);
+        Page<Job> page = jobRepository.findAll(spec, pageable);
+        return new JobSearchResult(page.getContent().stream().map(this::toResponse).toList(), page.getTotalElements());
     }
 
     @Transactional(readOnly = true)

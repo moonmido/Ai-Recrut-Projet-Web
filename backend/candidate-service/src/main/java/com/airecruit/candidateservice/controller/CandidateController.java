@@ -10,6 +10,7 @@ import com.airecruit.candidateservice.service.CvService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
@@ -95,13 +96,13 @@ public class CandidateController {
         requireStaff(identity);
         int safePage = Math.max(0, page);
         int safeSize = Math.min(100, Math.max(1, size));
-        Page<CandidateDtos.ProfileResponse> result = candidateService.searchProfiles(
-                PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt")));
+        var pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        var result = candidateService.searchProfiles(pageable);
         return ResponseEntity.ok()
-                .header("X-Total-Count", String.valueOf(result.getTotalElements()))
-                .header("X-Page", String.valueOf(result.getNumber()))
-                .header("X-Size", String.valueOf(result.getSize()))
-                .body(result.getContent());
+                .header("X-Total-Count", String.valueOf(result.total()))
+                .header("X-Page", String.valueOf(pageable.getPageNumber()))
+                .header("X-Size", String.valueOf(pageable.getPageSize()))
+                .body(new PageImpl<>(result.content(), pageable, result.total()).getContent());
     }
 
     @GetMapping("/{id}")

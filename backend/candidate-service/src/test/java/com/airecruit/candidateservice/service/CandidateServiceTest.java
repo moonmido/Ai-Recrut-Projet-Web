@@ -70,9 +70,10 @@ class CandidateServiceTest {
         p.setFullName("Alice");
         when(candidateRepository.findAll(any(Pageable.class))).thenReturn(new PageImpl<>(List.of(p)));
 
-        var page = service().searchProfiles(PageRequest.of(0, 20));
+        var result = service().searchProfiles(PageRequest.of(0, 20));
 
-        assertEquals(1, page.getTotalElements());
+        assertEquals(1, result.total());
+        assertEquals("Alice", result.content().get(0).fullName());
         verify(educationRepository).findByCandidateIdIn(List.of(id));
         verify(experienceRepository).findByCandidateIdIn(List.of(id));
         verify(skillRepository).findByCandidateIdIn(List.of(id));

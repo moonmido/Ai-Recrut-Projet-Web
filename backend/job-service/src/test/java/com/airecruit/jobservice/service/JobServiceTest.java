@@ -67,7 +67,8 @@ class JobServiceTest {
         job.setRequiredSkills(List.of("Java", "Spring"));
         when(jobRepository.findAll(any(Specification.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(job)));
-        var page = new JobService(jobRepository).search(null, null, null, null, null, "java", PageRequest.of(0, 10));
-        assertEquals(1, page.getTotalElements());
+        var result = new JobService(jobRepository).search(null, null, null, null, null, "java", PageRequest.of(0, 10));
+        assertEquals(1, result.total());
+        assertEquals("Java Dev", result.content().get(0).title());
     }
 }

@@ -4,8 +4,9 @@ import com.airecruit.candidateservice.domain.*;
 import com.airecruit.candidateservice.dto.CandidateDtos;
 import com.airecruit.candidateservice.exception.ApiException;
 import com.airecruit.candidateservice.repo.*;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class CandidateService {
+    public record CandidateSearchResult(List<CandidateDtos.ProfileResponse> content, long total) {}
+
     private final CandidateRepository candidateRepository;
     private final EducationRepository educationRepository;
     private final ExperienceRepository experienceRepository;
@@ -38,6 +41,7 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public void initProfile(UUID userId, String email, String fullName) {
         if (candidateRepository.existsById(userId)) return;
         CandidateProfile profile = new CandidateProfile();
@@ -48,6 +52,7 @@ public class CandidateService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "candidateDetail", key = "'candidate:' + #id")
     public CandidateDtos.ProfileResponse getProfile(UUID id) {
         CandidateProfile p = candidateRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Candidate profile not found"));
@@ -55,6 +60,7 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public CandidateDtos.ProfileResponse updateProfile(UUID id, CandidateDtos.ProfileUpdateRequest req) {
         CandidateProfile p = candidateRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Candidate profile not found"));
@@ -76,10 +82,10 @@ public class CandidateService {
     }
 
     @Transactional(readOnly = true)
-    public Page<CandidateDtos.ProfileResponse> searchProfiles(Pageable pageable) {
+    @Cacheable(cacheNames = "candidateSearch", key = "'page:' + #pageable.pageNumber + ':' + #pageable.pageSize")
+    public CandidateSearchResult searchProfiles(Pageable pageable) {
         Page<CandidateProfile> page = candidateRepository.findAll(pageable);
-        if (page.isEmpty()) return Page.empty(pageable);
-        return new PageImpl<>(toResponses(page.getContent()), pageable, page.getTotalElements());
+        return new CandidateSearchResult(toResponses(page.getContent()), page.getTotalElements());
     }
 
     private List<CandidateDtos.ProfileResponse> toResponses(List<CandidateProfile> profiles) {
@@ -116,6 +122,7 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public CandidateDtos.EducationResponse addEducation(UUID id, CandidateDtos.EducationRequest req) {
         CandidateProfile p = requireProfile(id);
         Education e = new Education();
@@ -127,6 +134,7 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public CandidateDtos.ExperienceResponse addExperience(UUID id, CandidateDtos.ExperienceRequest req) {
         CandidateProfile p = requireProfile(id);
         Experience e = new Experience();
@@ -139,6 +147,7 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public CandidateDtos.SkillResponse addSkill(UUID id, CandidateDtos.SkillRequest req) {
         CandidateProfile p = requireProfile(id);
         Skill s = new Skill();
@@ -148,6 +157,7 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public CandidateDtos.LanguageResponse addLanguage(UUID id, CandidateDtos.LanguageRequest req) {
         CandidateProfile p = requireProfile(id);
         Language l = new Language();
@@ -157,6 +167,7 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public CandidateDtos.CertificationResponse addCertification(UUID id, CandidateDtos.CertificationRequest req) {
         CandidateProfile p = requireProfile(id);
         Certification c = new Certification();
@@ -167,14 +178,19 @@ public class CandidateService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public void deleteSkill(UUID candidateId, UUID itemId) { deleteItem(skillRepository, candidateId, itemId); }
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public void deleteEducation(UUID candidateId, UUID itemId) { deleteItem(educationRepository, candidateId, itemId); }
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public void deleteExperience(UUID candidateId, UUID itemId) { deleteItem(experienceRepository, candidateId, itemId); }
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public void deleteLanguage(UUID candidateId, UUID itemId) { deleteItem(languageRepository, candidateId, itemId); }
     @Transactional
+    @CacheEvict(cacheNames = {"candidateDetail", "candidateSearch"}, allEntries = true)
     public void deleteCertification(UUID candidateId, UUID itemId) { deleteItem(certificationRepository, candidateId, itemId); }
 
     private <T extends ProfileItem> void deleteItem(JpaRepository<T, UUID> repo, UUID candidateId, UUID itemId) {
