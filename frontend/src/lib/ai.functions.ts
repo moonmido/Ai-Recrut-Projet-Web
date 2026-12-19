@@ -8,8 +8,8 @@
  *  - 422 = no meaningful CV text extracted
  */
 import { createServerFn } from '@tanstack/react-start'
-import { analyzeCvSchema, generateDescriptionSchema, improveDescriptionSchema } from '@/features/ai/schemas'
-import type { CvAnalysisResponse, GenerateDescriptionResponse } from '@/features/ai/types'
+import { analyzeCvSchema, generateDescriptionSchema, improveDescriptionSchema, matchSchema } from '@/features/ai/schemas'
+import type { CvAnalysisResponse, GenerateDescriptionResponse, MatchResponse, Recommendation } from '@/features/ai/types'
 import { ApiError } from './errors'
 
 export type AiResult<T> =
@@ -68,6 +68,38 @@ export const improveDescriptionFn = createServerFn({ method: 'POST' })
         ok: true,
         data: await gatewayJson<GenerateDescriptionResponse>('/ai/jobs/improve-description', jsonInit({ description: data.description }, 'POST')),
       }
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
+/** POST /ai/match {jobId, candidateId} (recruiter/admin, own jobs only).
+ *  Synchronous Groq call: slow, and 502/503 when the provider is unavailable
+ *  — degrade, never fabricate a score. A successful match is persisted
+ *  server-side and then appears in the job's recommendations. */
+export const matchCandidateFn = createServerFn({ method: 'POST' })
+  .validator(matchSchema)
+  .handler(async ({ data }): Promise<AiResult<MatchResponse>> => {
+    const { gatewayJson, jsonInit } = await import('./api.server')
+    try {
+      return {
+        ok: true,
+        data: await gatewayJson<MatchResponse>('/ai/match', jsonInit({ jobId: data.jobId, candidateId: data.candidateId }, 'POST')),
+      }
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
+/** GET /ai/jobs/{jobId}/recommendations — bare array, score DESC. Only
+ *  previously computed (persisted) matches; this never computes new ones. */
+export const listJobRecommendationsFn = createServerFn({ method: 'GET' })
+  .validator(matchSchema.pick({ jobId: true }))
+  .handler(async ({ data }): Promise<AiResult<Recommendation[]>> => {
+    const { gatewayJson } = await import('./api.server')
+    try {
+      const recommendations = await gatewayJson<Recommendation[]>(`/ai/jobs/${data.jobId}/recommendations`, { method: 'GET' })
+      return { ok: true, data: Array.isArray(recommendations) ? recommendations : [] }
     } catch (error) {
       return failure(error)
     }

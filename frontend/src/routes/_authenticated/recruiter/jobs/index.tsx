@@ -7,6 +7,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { JobFormDialog } from '@/features/jobs/components/job-form-dialog'
 import { RecruiterJobsTable } from '@/features/jobs/components/recruiter-jobs-table'
 import { RECRUITER_JOB_PAGE_SIZE } from '@/features/jobs/types'
+import { RecruiterSubnav } from '@/features/recruiter/components/recruiter-subnav'
 import { listMyJobsFn } from '@/lib/jobs.functions'
 
 const searchSchema = z.object({
@@ -59,7 +60,10 @@ function RecruiterJobsPage() {
             Drafts, published postings and closed jobs — publish a draft to make it visible on the job board.
           </p>
         </div>
-        <JobFormDialog onSaved={invalidate} />
+        <div className="flex items-center gap-2">
+          <RecruiterSubnav active="jobs" />
+          <JobFormDialog onSaved={invalidate} />
+        </div>
       </div>
 
       <div className="mt-6">

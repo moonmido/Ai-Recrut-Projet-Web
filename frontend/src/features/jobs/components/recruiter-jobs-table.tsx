@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Link } from '@tanstack/react-router'
-import { Eye, Loader2, Trash2 } from 'lucide-react'
+import { ClipboardList, Eye, Loader2, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import {
   AlertDialog,
@@ -109,6 +109,15 @@ export function RecruiterJobsTable({
                       </Link>
                     </Button>
                   ) : null}
+                  <Button asChild variant="ghost" size="sm">
+                    <Link
+                      to="/recruiter/jobs/$jobId/applications"
+                      params={{ jobId: job.id }}
+                      aria-label={`View applications for ${job.title}`}
+                    >
+                      <ClipboardList aria-hidden /> Applications
+                    </Link>
+                  </Button>
                   <JobFormDialog job={job} onSaved={onChanged} />
                   <Button
                     variant="outline"

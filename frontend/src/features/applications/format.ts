@@ -1,6 +1,6 @@
 import { formatUploadedAt } from '@/features/candidate/format'
 import { humanizeEnum } from '@/features/jobs/format'
-import { TERMINAL_STATUSES, type ApplicationStatus } from './types'
+import { RECRUITER_TRANSITIONS, TERMINAL_STATUSES, type ApplicationStatus } from './types'
 
 export function applicationStatusLabel(status: string | null): string {
   return humanizeEnum(status ?? '') ?? 'Unknown'
@@ -43,4 +43,11 @@ export function aiMatchLabel(status: string | null, score: number | null): strin
 
 export function formatAppliedAt(iso: string | null): string | null {
   return formatUploadedAt(iso)
+}
+
+/** Legal next statuses a recruiter may pick from `status` (empty for
+ *  terminal/unknown statuses — the UI then offers no status change). */
+export function recruiterNextStatuses(status: string | null): readonly ApplicationStatus[] {
+  if (!status) return []
+  return RECRUITER_TRANSITIONS[status as ApplicationStatus] ?? []
 }

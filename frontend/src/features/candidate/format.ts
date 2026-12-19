@@ -1,6 +1,19 @@
 import { formatDate } from '@/features/jobs/format'
+import type { ProfileResponse } from './types'
 
 export { formatDate }
+
+/** Display name for a candidate in staff views: profile name, else a
+ *  short-id fallback (recommendations often carry an empty name). */
+export function candidateDisplayName(
+  profile: ProfileResponse | null | undefined,
+  fallbackId?: string | null,
+): string {
+  const name = profile?.fullName?.trim()
+  if (name) return name
+  if (fallbackId) return `Candidate ${fallbackId.slice(0, 8)}`
+  return 'Candidate'
+}
 
 /** 1536 -> "1.5 KB". */
 export function formatFileSize(bytes: number): string {

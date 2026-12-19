@@ -112,4 +112,62 @@ export const listMyCvsFn = createServerFn({ method: 'GET' }).handler(
   },
 )
 
+/* ------------------------------------------------------------------ *
+ * Staff (recruiter/admin) candidate access. The detail endpoint
+ * (GET /candidates/{id}) already nulls phone/location/links/preferences;
+ * the list endpoint (GET /candidates) does NOT redact, so list results
+ * are redacted here before they reach the browser. Recruiter pages
+ * must never render contact details from either shape.
+ * ------------------------------------------------------------------ */
+
+function redactStaffProfile(profile: ProfileResponse): ProfileResponse {
+  return {
+    ...profile,
+    phone: null,
+    location: null,
+    preferredJobType: null,
+    preferredWorkMode: null,
+    preferredLocation: null,
+    linkedinUrl: null,
+    githubUrl: null,
+    portfolioUrl: null,
+  }
+}
+
+export interface StaffCandidateList {
+  candidates: ProfileResponse[]
+  page: number
+  size: number
+  /** A full page is the only "there may be more" signal (no totals). */
+  hasMore: boolean
+}
+
+/** GET /candidates?page&size — bare array, no filters/totals (size ≤100). */
+export const listCandidatesFn = createServerFn({ method: 'GET' })
+  .validator(z.object({ page: z.number().int().min(0).default(0), size: z.number().int().min(1).max(100).default(20) }))
+  .handler(async ({ data }): Promise<CandidateResult<StaffCandidateList>> => {
+    const { gatewayJson } = await import('./api.server')
+    try {
+      const params = new URLSearchParams({ page: String(data.page), size: String(data.size) })
+      const profiles = await gatewayJson<ProfileResponse[]>(`/candidates?${params.toString()}`, { method: 'GET' })
+      const candidates = (Array.isArray(profiles) ? profiles : []).map(redactStaffProfile)
+      return { ok: true, data: { candidates, page: data.page, size: data.size, hasMore: candidates.length === data.size } }
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
+/** GET /candidates/{id} — staff-redacted profile (contact fields nulled). */
+export const getCandidateFn = createServerFn({ method: 'GET' })
+  .validator(z.object({ candidateId: z.uuid('Invalid candidate id') }))
+  .handler(async ({ data }): Promise<CandidateResult<ProfileResponse>> => {
+    const { gatewayJson } = await import('./api.server')
+    try {
+      const profile = await gatewayJson<ProfileResponse>(`/candidates/${data.candidateId}`, { method: 'GET' })
+      return { ok: true, data: redactStaffProfile(profile) }
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
 export type { ProfileItemKind }

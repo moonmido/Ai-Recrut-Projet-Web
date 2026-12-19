@@ -15,10 +15,19 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
-import { applicationStatusLabel, applicationStatusVariant, canWithdraw, formatAppliedAt } from '@/features/applications/format'
-import type { ApplicationResponse, StatusHistoryResponse } from '@/features/applications/types'
-import { withdrawApplicationFn } from '@/lib/applications.functions'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  applicationStatusLabel,
+  applicationStatusVariant,
+  canWithdraw,
+  formatAppliedAt,
+  recruiterNextStatuses,
+} from '@/features/applications/format'
+import type { ApplicationResponse, ApplicationStatus, StatusHistoryResponse } from '@/features/applications/types'
+import { updateApplicationStatusFn, withdrawApplicationFn } from '@/lib/applications.functions'
 
 export function ApplicationStatusBadge({ status }: { status: string }) {
   return <Badge variant={applicationStatusVariant(status)}>{applicationStatusLabel(status)}</Badge>
@@ -121,6 +130,112 @@ export function WithdrawButton({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/** Recruiter status change: options are driven by the state machine for the
+ *  current status (terminal statuses offer none). The backend re-enforces
+ *  it — a 422 (e.g. status changed meanwhile) is surfaced verbatim. */
+export function StatusChangeControl({
+  application,
+  onChanged,
+}: {
+  application: ApplicationResponse
+  onChanged: () => void | Promise<void>
+}) {
+  const nextStatuses = recruiterNextStatuses(application.status)
+  const [target, setTarget] = React.useState<ApplicationStatus | ''>('')
+  const [note, setNote] = React.useState('')
+  const [submitting, setSubmitting] = React.useState(false)
+  const [error, setError] = React.useState<string | null>(null)
+
+  if (nextStatuses.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        This application is {applicationStatusLabel(application.status).toLowerCase()} — no further status changes are
+        possible.
+      </p>
+    )
+  }
+
+  const submit = async () => {
+    if (!target) return
+    setError(null)
+    setSubmitting(true)
+    try {
+      const result = await updateApplicationStatusFn({
+        data: { applicationId: application.id, status: target, note: note.trim() || undefined },
+      })
+      if (!result.ok) {
+        const base = result.details.length > 0 ? result.details.join('. ') : result.message
+        const message =
+          result.status === 422
+            ? `${base} The status may have changed — the page has been refreshed.`
+            : base
+        setError(message)
+        toast.error(message)
+        if (result.status === 422) await onChanged()
+        return
+      }
+      toast.success(`Application moved to ${applicationStatusLabel(target)}`)
+      setTarget('')
+      setNote('')
+      await onChanged()
+    } catch {
+      const message = 'Could not update this application. Please try again.'
+      setError(message)
+      toast.error(message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
+        <div className="flex flex-1 flex-col gap-2">
+          <Label htmlFor={`status-target-${application.id}`}>Move to</Label>
+          <Select value={target || undefined} onValueChange={(v) => setTarget(v as ApplicationStatus)} disabled={submitting}>
+            <SelectTrigger id={`status-target-${application.id}`}>
+              <SelectValue placeholder="Choose next status" />
+            </SelectTrigger>
+            <SelectContent>
+              {nextStatuses.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {applicationStatusLabel(status)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <Button onClick={() => void submit()} disabled={!target || submitting}>
+          {submitting ? (
+            <>
+              <Loader2 aria-hidden className="animate-spin" /> Updating…
+            </>
+          ) : (
+            'Update status'
+          )}
+        </Button>
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor={`status-note-${application.id}`}>Note (optional)</Label>
+        <Textarea
+          id={`status-note-${application.id}`}
+          rows={2}
+          maxLength={500}
+          placeholder="Recorded in the status history"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          disabled={submitting}
+        />
+      </div>
       {error ? (
         <p role="alert" className="text-sm text-destructive">
           {error}

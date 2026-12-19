@@ -18,6 +18,16 @@ export type ApplicationStatus = (typeof APPLICATION_STATUSES)[number]
 /** Terminal statuses: no further transitions (incl. candidate withdraw). */
 export const TERMINAL_STATUSES: ApplicationStatus[] = ['ACCEPTED', 'REJECTED', 'WITHDRAWN']
 
+/** Recruiter-driven transitions (mirrors backend StatusTransitionValidator,
+ *  minus WITHDRAWN which is the candidate's own action in this UI).
+ *  ACCEPTED/REJECTED/WITHDRAWN have no outgoing transitions. */
+export const RECRUITER_TRANSITIONS: Partial<Record<ApplicationStatus, readonly ApplicationStatus[]>> = {
+  PENDING: ['UNDER_REVIEW', 'REJECTED'],
+  UNDER_REVIEW: ['SHORTLISTED', 'INTERVIEW', 'REJECTED'],
+  SHORTLISTED: ['INTERVIEW', 'ACCEPTED', 'REJECTED'],
+  INTERVIEW: ['ACCEPTED', 'REJECTED'],
+}
+
 export interface ApplicationResponse {
   id: string
   jobId: string
@@ -43,3 +53,5 @@ export interface StatusHistoryResponse {
 }
 
 export const APPLICATION_PAGE_SIZE = 20
+export const RECRUITER_APPLICATION_PAGE_SIZE = 20
+export const CANDIDATE_PAGE_SIZE = 20

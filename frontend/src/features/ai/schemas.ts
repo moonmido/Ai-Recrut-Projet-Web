@@ -27,3 +27,11 @@ export const improveDescriptionSchema = z.object({
 })
 
 export type ImproveDescriptionInput = z.infer<typeof improveDescriptionSchema>
+
+/** Mirrors backend MatchRequest (jobId/candidateId @NotNull). Recruiter/admin. */
+export const matchSchema = z.object({
+  jobId: z.uuid('Invalid job id'),
+  candidateId: z.uuid('Invalid candidate id'),
+})
+
+export type MatchInput = z.infer<typeof matchSchema>
