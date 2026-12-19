@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ApplicationStatusBadge } from '@/features/applications/components/application-shared'
+import { ApplyDialog, useMyApplicationForJob } from '@/features/applications/components/apply-dialog'
 import { formatDate, formatSalary, humanizeEnum, isDeadlinePassed } from '@/features/jobs/format'
 import type { JobResponse } from '@/features/jobs/types'
 import { getJobFn } from '@/lib/jobs.functions'
@@ -56,21 +58,32 @@ export const Route = createFileRoute('/jobs/$jobId')({
 function ApplyArea({ job }: { job: JobResponse }) {
   const { user } = Route.useRouteContext()
   const deadlinePassed = isDeadlinePassed(job)
+  const existingApplication = useMyApplicationForJob(job.id, user?.role === 'CANDIDATE')
 
   if (user?.role === 'CANDIDATE') {
-    // Phase 4 replaces this stub with the real application dialog.
-    return (
-      <div className="flex flex-col gap-2">
-        <Button disabled aria-describedby="apply-note">
-          Apply now
-        </Button>
-        <p id="apply-note" className="text-sm text-muted-foreground">
-          {deadlinePassed
-            ? 'The application deadline for this job has passed.'
-            : 'Applications open in the next phase of the platform.'}
-        </p>
-      </div>
-    )
+    if (existingApplication) {
+      return (
+        <div className="flex flex-col gap-2">
+          <p className="flex items-center gap-2 text-sm font-medium">
+            You applied to this job <ApplicationStatusBadge status={existingApplication.status} />
+          </p>
+          <Button asChild variant="outline">
+            <Link to="/candidate/my-applications/$applicationId" params={{ applicationId: existingApplication.id }}>
+              View your application
+            </Link>
+          </Button>
+        </div>
+      )
+    }
+    if (deadlinePassed) {
+      return (
+        <div className="flex flex-col gap-2">
+          <Button disabled>Apply now</Button>
+          <p className="text-sm text-muted-foreground">The application deadline for this job has passed.</p>
+        </div>
+      )
+    }
+    return <ApplyDialog job={job} />
   }
 
   if (!user) {

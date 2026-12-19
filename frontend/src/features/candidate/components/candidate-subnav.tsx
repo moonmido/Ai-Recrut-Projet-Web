@@ -1,8 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { cn } from '@/lib/utils'
 
-export function CandidateSubnav({ active }: { active: 'profile' | 'cv' }) {
-  const item = (to: '/candidate' | '/candidate/cv', label: string, key: 'profile' | 'cv') => (
+export type CandidateSection = 'profile' | 'cv' | 'applications' | 'ai-analysis'
+
+export function CandidateSubnav({ active }: { active: CandidateSection }) {
+  const item = (
+    to: '/candidate' | '/candidate/cv' | '/candidate/my-applications' | '/candidate/ai-analysis',
+    label: string,
+    key: CandidateSection,
+  ) => (
     <Link
       key={key}
       to={to}
@@ -22,6 +28,8 @@ export function CandidateSubnav({ active }: { active: 'profile' | 'cv' }) {
     <nav aria-label="Candidate" className="flex gap-1">
       {item('/candidate', 'Profile', 'profile')}
       {item('/candidate/cv', 'CV', 'cv')}
+      {item('/candidate/my-applications', 'Applications', 'applications')}
+      {item('/candidate/ai-analysis', 'AI analysis', 'ai-analysis')}
     </nav>
   )
 }
