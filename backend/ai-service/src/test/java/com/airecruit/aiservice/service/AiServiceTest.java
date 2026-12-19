@@ -2,6 +2,7 @@ package com.airecruit.aiservice.service;
 
 import com.airecruit.aiservice.client.CandidateClient;
 import com.airecruit.aiservice.client.JobClient;
+import com.airecruit.aiservice.domain.CvAnalysis;
 import com.airecruit.aiservice.exception.ApiException;
 import com.airecruit.aiservice.repo.CvAnalysisRepository;
 import com.airecruit.aiservice.repo.MatchResultRepository;
@@ -13,6 +14,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -55,6 +57,27 @@ class AiServiceTest {
         assertEquals("TechCorp", result.experience().get(0).company());
         assertEquals("USTHB", result.education().get(0).school());
         verify(cvAnalysisRepository).save(any());
+    }
+
+    @Test
+    void completedAnalysisIsReusedWithoutCallingGroq() {
+        UUID documentId = UUID.randomUUID();
+        CvAnalysis cached = new CvAnalysis();
+        cached.setCandidateId(candidateId);
+        cached.setCvDocumentId(documentId);
+        cached.setStatus("COMPLETED");
+        cached.setModel("test-model");
+        cached.setPromptVersion(PromptTemplates.CV_VERSION);
+        cached.setResultJson("""
+                {"fullName":"Cached User","skills":["Java"],"experience":[],"education":[],
+                 "languages":[],"certifications":[],"suggestions":[]}
+                """);
+        when(cvAnalysisRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId)).thenReturn(List.of(cached));
+
+        var result = service.analyzeCv(candidateId, documentId);
+
+        assertEquals("Cached User", result.fullName());
+        verifyNoInteractions(groqClient, candidateClient);
     }
 
     @Test

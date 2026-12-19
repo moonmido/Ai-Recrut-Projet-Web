@@ -52,6 +52,16 @@ public class AiService {
 
     @Transactional
     public AiDtos.CvAnalysisResponse analyzeCv(UUID candidateId, UUID cvDocumentId) {
+        return analyzeCv(candidateId, cvDocumentId, false);
+    }
+
+    @Transactional
+    public AiDtos.CvAnalysisResponse analyzeCv(UUID candidateId, UUID cvDocumentId, boolean force) {
+        if (!force) {
+            AiDtos.CvAnalysisResponse cached = findCompletedAnalysis(candidateId, cvDocumentId);
+            if (cached != null) return cached;
+        }
+
         String text;
         try {
             text = cvDocumentId == null
@@ -210,6 +220,21 @@ public class AiService {
         } catch (Exception e) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Candidate service unavailable");
         }
+    }
+
+    private AiDtos.CvAnalysisResponse findCompletedAnalysis(UUID candidateId, UUID cvDocumentId) {
+        for (CvAnalysis analysis : cvAnalysisRepository.findByCandidateIdOrderByCreatedAtDesc(candidateId)) {
+            if (!"COMPLETED".equals(analysis.getStatus())) continue;
+            if (cvDocumentId != null && !cvDocumentId.equals(analysis.getCvDocumentId())) continue;
+            if (!model.equals(analysis.getModel()) || !PromptTemplates.CV_VERSION.equals(analysis.getPromptVersion())) continue;
+            if (analysis.getResultJson() == null || analysis.getResultJson().isBlank()) continue;
+            try {
+                return mapper.treeToValue(mapper.readTree(analysis.getResultJson()), AiDtos.CvAnalysisResponse.class);
+            } catch (Exception ignored) {
+                // Malformed stored JSON is treated as a cache miss.
+            }
+        }
+        return null;
     }
 
     private void saveFailedCvAnalysis(UUID candidateId, UUID cvDocumentId, String message) {

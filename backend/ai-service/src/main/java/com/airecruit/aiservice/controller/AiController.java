@@ -33,12 +33,13 @@ public class AiController {
 
     @PostMapping("/cv/analyze")
     public ResponseEntity<AiDtos.CvAnalysisResponse> analyzeCv(HttpServletRequest req,
-            @Valid @RequestBody AiDtos.AnalyzeFromCvRequest body) {
+            @Valid @RequestBody AiDtos.AnalyzeFromCvRequest body,
+            @RequestParam(value = "force", defaultValue = "false") boolean force) {
         Identity identity = require(req);
         if (!"CANDIDATE".equals(identity.role())) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Candidate access required");
         }
-        return ResponseEntity.ok(aiService.analyzeCv(identity.userId(), body.cvDocumentId()));
+        return ResponseEntity.ok(aiService.analyzeCv(identity.userId(), body.cvDocumentId(), force));
     }
 
     @GetMapping("/candidates/me/analysis/latest")

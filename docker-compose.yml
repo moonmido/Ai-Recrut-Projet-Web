@@ -18,10 +18,23 @@ services:
     networks:
       - airecruit-net
 
+  redis:
+    image: redis:7-alpine
+    container_name: airecruit-redis
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - airecruit-net
+
   discovery-server:
     build:
       context: .
-      dockerfile: infrastructure/docker/discovery-server.Dockerfile
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: discovery-server
     container_name: airecruit-discovery
     ports:
       - "8761:8761"
@@ -37,7 +50,8 @@ services:
   api-gateway:
     build:
       context: .
-      dockerfile: infrastructure/docker/api-gateway.Dockerfile
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: api-gateway
     container_name: airecruit-gateway
     ports:
       - "8080:8080"
@@ -59,7 +73,8 @@ services:
   auth-service:
     build:
       context: .
-      dockerfile: infrastructure/docker/auth-service.Dockerfile
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: auth-service
     container_name: airecruit-auth
     expose:
       - "8081"
@@ -68,6 +83,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-airecruit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
       AUTH_DB_NAME: ${AUTH_DB_NAME:-auth_db}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-10000}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
       JWT_ACCESS_EXPIRATION_MS: ${JWT_ACCESS_EXPIRATION_MS:-900000}
@@ -90,7 +108,8 @@ services:
   candidate-service:
     build:
       context: .
-      dockerfile: infrastructure/docker/candidate-service.Dockerfile
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: candidate-service
     container_name: airecruit-candidate
     expose:
       - "8082"
@@ -99,9 +118,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-airecruit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
       CANDIDATE_DB_NAME: ${CANDIDATE_DB_NAME:-candidate_db}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-10000}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
       CV_STORAGE_PATH: /data/uploads/cv
     volumes:
       - cv-uploads:/data/uploads/cv
@@ -124,7 +148,8 @@ services:
   job-service:
     build:
       context: .
-      dockerfile: infrastructure/docker/job-service.Dockerfile
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: job-service
     container_name: airecruit-job
     expose:
       - "8083"
@@ -133,9 +158,14 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-airecruit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
       JOB_DB_NAME: ${JOB_DB_NAME:-job_db}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-10000}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
+      REDIS_HOST: ${REDIS_HOST:-redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
     depends_on:
       postgres:
         condition: service_healthy
@@ -153,7 +183,8 @@ services:
   application-service:
     build:
       context: .
-      dockerfile: infrastructure/docker/application-service.Dockerfile
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: application-service
     container_name: airecruit-application
     expose:
       - "8084"
@@ -162,6 +193,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-airecruit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
       APPLICATION_DB_NAME: ${APPLICATION_DB_NAME:-application_db}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-10000}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}
@@ -186,7 +220,8 @@ services:
   ai-service:
     build:
       context: .
-      dockerfile: infrastructure/docker/ai-service.Dockerfile
+      dockerfile: infrastructure/docker/backend.Dockerfile
+      target: ai-service
     container_name: airecruit-ai
     expose:
       - "8085"
@@ -195,6 +230,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-airecruit}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-airecruit_password}
       AI_DB_NAME: ${AI_DB_NAME:-ai_db}
+      DB_POOL_MAX: ${DB_POOL_MAX:-10}
+      DB_POOL_MIN: ${DB_POOL_MIN:-2}
+      DB_CONNECTION_TIMEOUT_MS: ${DB_CONNECTION_TIMEOUT_MS:-10000}
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-server:8761/eureka/
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-long-random-secret-at-least-64-chars}
       INTERNAL_API_KEY: ${INTERNAL_API_KEY:-change-this-internal-service-key}

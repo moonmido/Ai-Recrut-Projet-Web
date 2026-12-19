@@ -4,13 +4,18 @@ import com.airecruit.candidateservice.domain.*;
 import com.airecruit.candidateservice.dto.CandidateDtos;
 import com.airecruit.candidateservice.exception.ApiException;
 import com.airecruit.candidateservice.repo.*;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class CandidateService {
@@ -71,8 +76,43 @@ public class CandidateService {
     }
 
     @Transactional(readOnly = true)
-    public List<CandidateDtos.ProfileResponse> searchProfiles() {
-        return candidateRepository.findAll().stream().map(this::toResponse).toList();
+    public Page<CandidateDtos.ProfileResponse> searchProfiles(Pageable pageable) {
+        Page<CandidateProfile> page = candidateRepository.findAll(pageable);
+        if (page.isEmpty()) return Page.empty(pageable);
+        return new PageImpl<>(toResponses(page.getContent()), pageable, page.getTotalElements());
+    }
+
+    private List<CandidateDtos.ProfileResponse> toResponses(List<CandidateProfile> profiles) {
+        List<UUID> ids = profiles.stream().map(CandidateProfile::getId).toList();
+        Map<UUID, List<Education>> edus = groupByCandidate(educationRepository.findByCandidateIdIn(ids));
+        Map<UUID, List<Experience>> exps = groupByCandidate(experienceRepository.findByCandidateIdIn(ids));
+        Map<UUID, List<Skill>> skills = groupByCandidate(skillRepository.findByCandidateIdIn(ids));
+        Map<UUID, List<Language>> langs = groupByCandidate(languageRepository.findByCandidateIdIn(ids));
+        Map<UUID, List<Certification>> certs = groupByCandidate(certificationRepository.findByCandidateIdIn(ids));
+
+        return profiles.stream().map(p -> new CandidateDtos.ProfileResponse(
+                p.getId(), p.getFullName(), p.getProfessionalTitle(), p.getSummary(),
+                p.getPhone(), p.getLocation(), p.getYearsExperience(), p.getPreferredJobType(),
+                p.getPreferredWorkMode(), p.getPreferredLocation(), p.getLinkedinUrl(),
+                p.getGithubUrl(), p.getPortfolioUrl(), p.getProfileCompletion(),
+                edus.getOrDefault(p.getId(), List.of()).stream()
+                        .map(e -> new CandidateDtos.EducationResponse(e.getId(), e.getSchool(), e.getDegree(), e.getField(),
+                                e.getStartDate(), e.getEndDate(), e.getDescription())).toList(),
+                exps.getOrDefault(p.getId(), List.of()).stream()
+                        .map(e -> new CandidateDtos.ExperienceResponse(e.getId(), e.getCompany(), e.getPosition(), e.getLocation(),
+                                e.getStartDate(), e.getEndDate(), e.isCurrent(), e.getDescription())).toList(),
+                skills.getOrDefault(p.getId(), List.of()).stream()
+                        .map(s -> new CandidateDtos.SkillResponse(s.getId(), s.getSkill(), s.getLevel())).toList(),
+                langs.getOrDefault(p.getId(), List.of()).stream()
+                        .map(l -> new CandidateDtos.LanguageResponse(l.getId(), l.getLanguage(), l.getProficiency())).toList(),
+                certs.getOrDefault(p.getId(), List.of()).stream()
+                        .map(c -> new CandidateDtos.CertificationResponse(c.getId(), c.getName(), c.getIssuer(),
+                                c.getIssueYear(), c.getUrl())).toList()
+        )).toList();
+    }
+
+    private <T extends ProfileItem> Map<UUID, List<T>> groupByCandidate(List<T> items) {
+        return items.stream().collect(Collectors.groupingBy(ProfileItem::getCandidateId));
     }
 
     @Transactional

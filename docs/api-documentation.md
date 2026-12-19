@@ -7,6 +7,7 @@ All public endpoints are exposed through API Gateway at `http://localhost:8080/a
 - Send `Authorization: Bearer <accessToken>` on protected requests.
 - Gateway validates the JWT and forwards `X-User-Id`, `X-User-Role`, `X-User-Email` to services. Services also parse the JWT directly as a fallback.
 - Roles: `CANDIDATE`, `RECRUITER`, `ADMIN`.
+- Paginated list endpoints also return `X-Total-Count`, `X-Page`, and `X-Size` headers for frontend paging.
 - Public gateway routes: `POST /auth/register`, `POST /auth/login`, `POST /auth/refresh`, `GET /jobs`, `GET /jobs/{id}`, and `/actuator/**`.
 - Internal service endpoints under `/internal/**` require `X-Internal-Api-Key` and are not routed through the gateway.
 
@@ -75,7 +76,7 @@ All public endpoints are exposed through API Gateway at `http://localhost:8080/a
 
 | Method | Endpoint | Role | Description |
 |---|---|---|---|
-| POST | `/ai/cv/analyze` | CANDIDATE | Body: `{ cvDocumentId? }`. Omit the id to analyze the latest CV. Persists completed/failed analysis in `ai_db`. |
+| POST | `/ai/cv/analyze?force=false` | CANDIDATE | Body: `{ cvDocumentId? }`. Omit the id to analyze the latest CV. Reuses a completed analysis with the same model/prompt version unless `force=true`. Persists completed/failed analysis in `ai_db`. |
 | GET | `/ai/candidates/me/analysis/latest` | CANDIDATE | Latest completed CV analysis. |
 | POST | `/ai/match` | RECRUITER owner / ADMIN | Body: `{ jobId, candidateId }`. Returns score 0–100, matched/missing skills, strengths, gaps, explanation. |
 | GET | `/ai/jobs/{jobId}/recommendations` | RECRUITER owner / ADMIN | Ranked persisted matches for the job. |
