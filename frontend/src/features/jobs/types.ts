@@ -47,3 +47,5 @@ export interface Page<T> {
 }
 
 export const JOB_PAGE_SIZE = 12
+
+export const RECRUITER_JOB_PAGE_SIZE = 20

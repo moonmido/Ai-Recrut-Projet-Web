@@ -1,7 +1,10 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { Link, createFileRoute, redirect } from '@tanstack/react-router'
+import { Briefcase } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
-/** Placeholder landing for the recruiter area — job management is Phase 5.
+/** Recruiter landing. Job management lives at /recruiter/jobs (Phase 5);
+ *  application review and candidate search arrive in Phase 6.
  *  Admins also land here per backend rules; the guard accepts RECRUITER or ADMIN. */
 export const Route = createFileRoute('/_authenticated/recruiter/')({
   beforeLoad: ({ context }) => {
@@ -18,11 +21,17 @@ function RecruiterHome() {
         <CardHeader>
           <CardTitle>Your recruiter area</CardTitle>
           <CardDescription>
-            Job posting and application review arrive in the next phases. You are signed in and your session cookies
-            are working.
+            Manage your job postings — create drafts, publish them to the board, and close or delete them when they
+            are filled.
           </CardDescription>
         </CardHeader>
-        <CardContent className="text-sm text-muted-foreground">Phase 5 adds job management.</CardContent>
+        <CardContent>
+          <Button asChild>
+            <Link to="/recruiter/jobs" search={{ page: 0 }}>
+              <Briefcase aria-hidden /> Manage your jobs
+            </Link>
+          </Button>
+        </CardContent>
       </Card>
     </div>
   )

@@ -25,6 +25,7 @@ import { Route as AuthenticatedRecruiterIndexRouteImport } from './routes/_authe
 import { Route as ApiCvDownloadDocumentIdRouteImport } from './routes/api/cv-download/$documentId'
 import { Route as AuthenticatedCandidateMyApplicationsIndexRouteImport } from './routes/_authenticated/candidate/my-applications/index'
 import { Route as AuthenticatedCandidateMyApplicationsApplicationIdRouteImport } from './routes/_authenticated/candidate/my-applications/$applicationId'
+import { Route as AuthenticatedRecruiterJobsIndexRouteImport } from './routes/_authenticated/recruiter/jobs/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -111,6 +112,12 @@ const AuthenticatedCandidateMyApplicationsApplicationIdRoute =
     path: '/candidate/my-applications/$applicationId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedRecruiterJobsIndexRoute =
+  AuthenticatedRecruiterJobsIndexRouteImport.update({
+    id: '/recruiter/jobs/',
+    path: '/recruiter/jobs/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -128,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/recruiter/': typeof AuthenticatedRecruiterIndexRoute
   '/candidate/my-applications/$applicationId': typeof AuthenticatedCandidateMyApplicationsApplicationIdRoute
   '/candidate/my-applications/': typeof AuthenticatedCandidateMyApplicationsIndexRoute
+  '/recruiter/jobs/': typeof AuthenticatedRecruiterJobsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -145,6 +153,7 @@ export interface FileRoutesByTo {
   '/recruiter': typeof AuthenticatedRecruiterIndexRoute
   '/candidate/my-applications/$applicationId': typeof AuthenticatedCandidateMyApplicationsApplicationIdRoute
   '/candidate/my-applications': typeof AuthenticatedCandidateMyApplicationsIndexRoute
+  '/recruiter/jobs': typeof AuthenticatedRecruiterJobsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -164,6 +173,7 @@ export interface FileRoutesById {
   '/_authenticated/recruiter/': typeof AuthenticatedRecruiterIndexRoute
   '/_authenticated/candidate/my-applications/$applicationId': typeof AuthenticatedCandidateMyApplicationsApplicationIdRoute
   '/_authenticated/candidate/my-applications/': typeof AuthenticatedCandidateMyApplicationsIndexRoute
+  '/_authenticated/recruiter/jobs/': typeof AuthenticatedRecruiterJobsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -183,6 +193,7 @@ export interface FileRouteTypes {
     | '/recruiter/'
     | '/candidate/my-applications/$applicationId'
     | '/candidate/my-applications/'
+    | '/recruiter/jobs/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -200,6 +211,7 @@ export interface FileRouteTypes {
     | '/recruiter'
     | '/candidate/my-applications/$applicationId'
     | '/candidate/my-applications'
+    | '/recruiter/jobs'
   id:
     | '__root__'
     | '/'
@@ -218,6 +230,7 @@ export interface FileRouteTypes {
     | '/_authenticated/recruiter/'
     | '/_authenticated/candidate/my-applications/$applicationId'
     | '/_authenticated/candidate/my-applications/'
+    | '/_authenticated/recruiter/jobs/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -345,6 +358,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCandidateMyApplicationsApplicationIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/recruiter/jobs/': {
+      id: '/_authenticated/recruiter/jobs/'
+      path: '/recruiter/jobs'
+      fullPath: '/recruiter/jobs/'
+      preLoaderRoute: typeof AuthenticatedRecruiterJobsIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -357,6 +377,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedRecruiterIndexRoute: typeof AuthenticatedRecruiterIndexRoute
   AuthenticatedCandidateMyApplicationsApplicationIdRoute: typeof AuthenticatedCandidateMyApplicationsApplicationIdRoute
   AuthenticatedCandidateMyApplicationsIndexRoute: typeof AuthenticatedCandidateMyApplicationsIndexRoute
+  AuthenticatedRecruiterJobsIndexRoute: typeof AuthenticatedRecruiterJobsIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -370,6 +391,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
     AuthenticatedCandidateMyApplicationsApplicationIdRoute,
   AuthenticatedCandidateMyApplicationsIndexRoute:
     AuthenticatedCandidateMyApplicationsIndexRoute,
+  AuthenticatedRecruiterJobsIndexRoute: AuthenticatedRecruiterJobsIndexRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =

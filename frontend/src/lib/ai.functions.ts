@@ -8,8 +8,8 @@
  *  - 422 = no meaningful CV text extracted
  */
 import { createServerFn } from '@tanstack/react-start'
-import { analyzeCvSchema } from '@/features/ai/schemas'
-import type { CvAnalysisResponse } from '@/features/ai/types'
+import { analyzeCvSchema, generateDescriptionSchema, improveDescriptionSchema } from '@/features/ai/schemas'
+import type { CvAnalysisResponse, GenerateDescriptionResponse } from '@/features/ai/types'
 import { ApiError } from './errors'
 
 export type AiResult<T> =
@@ -31,6 +31,43 @@ export const analyzeCvFn = createServerFn({ method: 'POST' })
     try {
       const body = data.cvDocumentId ? { cvDocumentId: data.cvDocumentId } : { cvDocumentId: null }
       return { ok: true, data: await gatewayJson<CvAnalysisResponse>('/ai/cv/analyze', jsonInit(body, 'POST')) }
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
+/** POST /ai/jobs/generate-description {title, companyName?, location?,
+ *  workMode?, requiredSkills?, minExperienceYears?, educationLevel?}
+ *  (recruiter/admin). 502/503 = Groq unavailable — degrade, never fabricate. */
+export const generateDescriptionFn = createServerFn({ method: 'POST' })
+  .validator(generateDescriptionSchema)
+  .handler(async ({ data }): Promise<AiResult<GenerateDescriptionResponse>> => {
+    const { gatewayJson, jsonInit } = await import('./api.server')
+    try {
+      const body: Record<string, unknown> = { title: data.title }
+      if (data.companyName) body.companyName = data.companyName
+      if (data.location) body.location = data.location
+      if (data.workMode) body.workMode = data.workMode
+      if (data.requiredSkills?.length) body.requiredSkills = data.requiredSkills
+      if (data.minExperienceYears != null) body.minExperienceYears = data.minExperienceYears
+      if (data.educationLevel) body.educationLevel = data.educationLevel
+      return { ok: true, data: await gatewayJson<GenerateDescriptionResponse>('/ai/jobs/generate-description', jsonInit(body, 'POST')) }
+    } catch (error) {
+      return failure(error)
+    }
+  })
+
+/** POST /ai/jobs/improve-description {description} (recruiter/admin).
+ *  The backend returns the improved text in `description`. */
+export const improveDescriptionFn = createServerFn({ method: 'POST' })
+  .validator(improveDescriptionSchema)
+  .handler(async ({ data }): Promise<AiResult<GenerateDescriptionResponse>> => {
+    const { gatewayJson, jsonInit } = await import('./api.server')
+    try {
+      return {
+        ok: true,
+        data: await gatewayJson<GenerateDescriptionResponse>('/ai/jobs/improve-description', jsonInit({ description: data.description }, 'POST')),
+      }
     } catch (error) {
       return failure(error)
     }

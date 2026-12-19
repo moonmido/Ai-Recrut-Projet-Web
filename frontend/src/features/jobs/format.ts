@@ -27,6 +27,34 @@ export function formatSalary(job: Pick<JobResponse, 'minSalary' | 'maxSalary' | 
   return null
 }
 
+export function jobStatusLabel(status: string): string {
+  return humanizeEnum(status) ?? status
+}
+
+export function jobStatusVariant(status: string): 'default' | 'secondary' | 'destructive' | 'outline' {
+  switch (status) {
+    case 'PUBLISHED':
+      return 'default'
+    case 'CLOSED':
+      return 'secondary'
+    case 'MODERATED':
+      return 'destructive'
+    default:
+      return 'outline'
+  }
+}
+
+/** The backend has no state guard on publish/close, so the UI disables
+ *  nonsensical actions: publish only from DRAFT/CLOSED/MODERATED, close
+ *  only a live posting. */
+export function canPublishJob(status: string): boolean {
+  return status === 'DRAFT' || status === 'CLOSED' || status === 'MODERATED'
+}
+
+export function canCloseJob(status: string): boolean {
+  return status === 'PUBLISHED'
+}
+
 export function isDeadlinePassed(job: Pick<JobResponse, 'applicationDeadline'>, now = new Date()): boolean {
   if (!job.applicationDeadline) return false
   const deadline = new Date(job.applicationDeadline)

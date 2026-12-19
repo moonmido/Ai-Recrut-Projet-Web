@@ -16,6 +16,17 @@ export interface CvAnalysisEducation {
   period: string | null
 }
 
+/** Mirror of backend GenerateDescriptionResponse. For improve requests the
+ *  backend puts the improved text in `description` and leaves the lists
+ *  empty — read `improvedDescription || description` for improved text. */
+export interface GenerateDescriptionResponse {
+  description: string | null
+  responsibilities: string[] | null
+  requirements: string[] | null
+  suggestedExperience: string | null
+  improvedDescription: string | null
+}
+
 export interface CvAnalysisResponse {
   fullName: string | null
   professionalTitle: string | null
