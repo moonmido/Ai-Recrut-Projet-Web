@@ -20,11 +20,15 @@ import java.util.List;
 @Component
 public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
     private static final List<String> PUBLIC_PATTERNS = List.of(
-            "/api/v1/auth/**",
             "/actuator/**",
             "/v3/api-docs/**",
             "/swagger-ui/**",
             "/fallback/**"
+    );
+    private static final List<String> PUBLIC_AUTH_ENDPOINTS = List.of(
+            "/api/v1/auth/register",
+            "/api/v1/auth/login",
+            "/api/v1/auth/refresh"
     );
     private final JwtService jwtService;
     private final AntPathMatcher matcher = new AntPathMatcher();
@@ -37,7 +41,7 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
         String path = exchange.getRequest().getURI().getPath();
         HttpMethod method = exchange.getRequest().getMethod();
-        if (HttpMethod.OPTIONS.equals(method) || isPublic(path) || isPublicGetJobs(path, method)) {
+        if (HttpMethod.OPTIONS.equals(method) || isPublic(path) || isPublicAuth(path, method) || isPublicGetJobs(path, method)) {
             return chain.filter(exchange);
         }
         String auth = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
@@ -59,6 +63,10 @@ public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
 
     private boolean isPublic(String path) {
         return PUBLIC_PATTERNS.stream().anyMatch(p -> matcher.match(p, path));
+    }
+
+    private boolean isPublicAuth(String path, HttpMethod method) {
+        return HttpMethod.POST.equals(method) && PUBLIC_AUTH_ENDPOINTS.contains(path);
     }
 
     private boolean isPublicGetJobs(String path, HttpMethod method) {
