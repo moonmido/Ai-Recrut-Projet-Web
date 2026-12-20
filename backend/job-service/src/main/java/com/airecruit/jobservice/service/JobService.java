@@ -146,6 +146,6 @@ public class JobService {
         return new JobDtos.JobResponse(j.getId(), j.getRecruiterId(), j.getCompanyName(), j.getTitle(), j.getDescription(),
                 j.getLocation(), j.getWorkMode(), j.getEmploymentType(), j.getMinSalary(), j.getMaxSalary(), j.getCurrency(),
                 j.getMinExperienceYears(), j.getEducationLevel(), j.getStatus(), j.getApplicationDeadline(), j.getPublishedAt(),
-                j.getCreatedAt(), j.getRequiredSkills(), j.getCategories());
+                j.getCreatedAt(), List.copyOf(j.getRequiredSkills()), List.copyOf(j.getCategories()));
     }
 }

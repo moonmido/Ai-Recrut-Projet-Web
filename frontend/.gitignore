@@ -1,0 +1,10 @@
+node_modules/
+.output/
+.tanstack/
+.nitro/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+coverage/
+dist/
