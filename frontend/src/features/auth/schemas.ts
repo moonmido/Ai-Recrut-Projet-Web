@@ -14,7 +14,8 @@ export const registerSchema = z.object({
     .min(8, 'Password must be at least 8 characters')
     .max(100, 'Password must be at most 100 characters'),
   role: z.enum(['CANDIDATE', 'RECRUITER'], { message: 'Select an account type' }),
-  fullName: z.string().max(200).optional(),
+  // Backend imposes no length cap on fullName — don't invent one.
+  fullName: z.string().optional(),
 })
 
 export type LoginInput = z.infer<typeof loginSchema>

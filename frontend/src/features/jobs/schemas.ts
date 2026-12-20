@@ -31,7 +31,9 @@ export const jobRequestSchema = z
   .object({
     companyName: z.string().trim().min(1, 'Company is required').max(200, 'At most 200 characters'),
     title: z.string().trim().min(1, 'Title is required').max(200, 'At most 200 characters'),
-    description: z.string().trim().min(1, 'Description is required').max(10000, 'At most 10000 characters'),
+    // No backend length cap on description (only @NotBlank) — job posts can
+    // legitimately run long, so don't cap here either.
+    description: z.string().trim().min(1, 'Description is required'),
     location: z.string().trim().max(200, 'At most 200 characters').nullable().optional(),
     workMode: z.enum(WORK_MODES).nullable().optional(),
     employmentType: z.enum(EMPLOYMENT_TYPES).nullable().optional(),

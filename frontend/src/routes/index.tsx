@@ -3,6 +3,7 @@ import { ArrowRight, Sparkles, UserRound, FileText } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { JobCard } from '@/features/jobs/components/job-card'
+import { EmptyState, ErrorState } from '@/components/state'
 import { JobListSkeleton } from '@/features/jobs/components/job-list-skeleton'
 import { listPublishedJobsFn } from '@/lib/jobs.functions'
 
@@ -37,6 +38,11 @@ export const Route = createFileRoute('/')({
       <div className="mt-16">
         <JobListSkeleton count={3} />
       </div>
+    </div>
+  ),
+  errorComponent: ({ error, reset }) => (
+    <div className="mx-auto max-w-6xl px-4 py-16">
+      <ErrorState title="Could not load the latest jobs" error={error} onRetry={reset} />
     </div>
   ),
   component: RouteComponent,
@@ -79,9 +85,10 @@ function RouteComponent() {
             {latest.message || 'Jobs are unavailable right now. Please try again in a moment.'}
           </p>
         ) : latest.jobs.length === 0 ? (
-          <p className="rounded-xl border bg-card px-4 py-10 text-sm text-muted-foreground shadow-sm">
-            No published jobs yet. Check back soon — or register as a recruiter to post the first one.
-          </p>
+          <EmptyState
+            title="No published jobs yet"
+            description="Check back soon — or register as a recruiter to post the first one."
+          />
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {latest.jobs.map((job) => (

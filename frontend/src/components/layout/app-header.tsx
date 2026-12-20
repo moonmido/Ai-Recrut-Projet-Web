@@ -42,7 +42,12 @@ export function AppHeader({ user }: { user: UserResponse | null }) {
 
         <nav className="hidden items-center gap-4 md:flex">
           {navLinks.map((link) => (
-            <Link key={link.to} to={link.to} className="text-sm text-muted-foreground hover:text-foreground">
+            <Link
+              key={link.to}
+              to={link.to}
+              className="text-sm text-muted-foreground hover:text-foreground"
+              activeProps={{ 'aria-current': 'page', className: 'text-sm font-medium text-foreground' }}
+            >
               {link.label}
             </Link>
           ))}
@@ -95,7 +100,12 @@ export function AppHeader({ user }: { user: UserResponse | null }) {
               <SheetTitle className="sr-only">Menu</SheetTitle>
               <nav className="flex flex-col gap-2 pt-8">
                 {navLinks.map((link) => (
-                  <Link key={link.to} to={link.to} className="text-sm">
+                  <Link
+                    key={link.to}
+                    to={link.to}
+                    className="text-sm"
+                    activeProps={{ 'aria-current': 'page', className: 'text-sm font-medium' }}
+                  >
                     {link.label}
                   </Link>
                 ))}

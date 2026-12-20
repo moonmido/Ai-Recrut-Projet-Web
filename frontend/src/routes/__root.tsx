@@ -1,6 +1,8 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { HeadContent, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
+import { HeadContent, Link, Outlet, Scripts, createRootRouteWithContext } from '@tanstack/react-router'
+import { Button } from '@/components/ui/button'
 import { AppHeader } from '@/components/layout/app-header'
+import { EmptyState, ErrorState } from '@/components/state'
 import { themeInitScript } from '@/components/theme-toggle'
 import { Toaster } from '@/components/ui/sonner'
 import { getMeFn } from '@/lib/auth.functions'
@@ -22,6 +24,26 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
   shellComponent: RootDocument,
   component: RootComponent,
+  // Root-level fallbacks: unknown URLs and unhandled route errors land here
+  // instead of a blank page. Routes with loaders override these with
+  // page-specific titles.
+  notFoundComponent: () => (
+    <div className="mx-auto max-w-6xl px-4 py-16">
+      <EmptyState
+        title="Page not found"
+        description="The page you are looking for does not exist or may have moved."
+      >
+        <Button asChild variant="outline">
+          <Link to="/">Back to home</Link>
+        </Button>
+      </EmptyState>
+    </div>
+  ),
+  errorComponent: ({ error, reset }) => (
+    <div className="mx-auto max-w-6xl px-4 py-16">
+      <ErrorState title="Something went wrong" error={error} onRetry={reset} />
+    </div>
+  ),
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
@@ -44,8 +66,14 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex min-h-screen flex-col">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-sm focus:text-primary-foreground"
+        >
+          Skip to content
+        </a>
         <AppHeader user={user} />
-        <main className="flex-1">
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <Outlet />
         </main>
         <footer className="border-t py-6">
