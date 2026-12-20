@@ -7,5 +7,6 @@ import java.util.UUID;
 
 public interface CertificationRepository extends JpaRepository<Certification, UUID> {
     List<Certification> findByCandidateId(UUID candidateId);
+    List<Certification> findByCandidateIdIn(List<UUID> candidateIds);
     void deleteByCandidateId(UUID candidateId);
 }

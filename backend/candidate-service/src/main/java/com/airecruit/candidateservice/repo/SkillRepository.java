@@ -7,5 +7,6 @@ import java.util.UUID;
 
 public interface SkillRepository extends JpaRepository<Skill, UUID> {
     List<Skill> findByCandidateId(UUID candidateId);
+    List<Skill> findByCandidateIdIn(List<UUID> candidateIds);
     void deleteByCandidateId(UUID candidateId);
 }

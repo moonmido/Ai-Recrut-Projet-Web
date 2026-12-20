@@ -4,8 +4,13 @@ import com.airecruit.jobservice.domain.Job;
 import com.airecruit.jobservice.dto.JobDtos;
 import com.airecruit.jobservice.exception.ApiException;
 import com.airecruit.jobservice.repo.JobRepository;
+import com.airecruit.jobservice.repo.JobSpecifications;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.Caching;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,11 +21,14 @@ import java.util.UUID;
 
 @Service
 public class JobService {
+    public record JobSearchResult(List<JobDtos.JobResponse> content, long total) {}
+
     private final JobRepository jobRepository;
 
     public JobService(JobRepository jobRepository) { this.jobRepository = jobRepository; }
 
     @Transactional
+    @CacheEvict(cacheNames = "jobSearch", allEntries = true)
     public JobDtos.JobResponse create(UUID recruiterId, String role, JobDtos.JobRequest req) {
         requireRecruiter(role);
         Job job = new Job();
@@ -32,6 +40,10 @@ public class JobService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "jobDetail", key = "'job:' + #id"),
+            @CacheEvict(cacheNames = "jobSearch", allEntries = true)
+    })
     public JobDtos.JobResponse update(UUID id, UUID userId, String role, JobDtos.JobRequest req) {
         Job job = requireJob(id);
         requireOwnerOrAdmin(job, userId, role);
@@ -41,6 +53,10 @@ public class JobService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "jobDetail", key = "'job:' + #id"),
+            @CacheEvict(cacheNames = "jobSearch", allEntries = true)
+    })
     public JobDtos.JobResponse publish(UUID id, UUID userId, String role) {
         Job job = requireJob(id);
         requireOwnerOrAdmin(job, userId, role);
@@ -51,6 +67,10 @@ public class JobService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "jobDetail", key = "'job:' + #id"),
+            @CacheEvict(cacheNames = "jobSearch", allEntries = true)
+    })
     public JobDtos.JobResponse close(UUID id, UUID userId, String role) {
         Job job = requireJob(id);
         requireOwnerOrAdmin(job, userId, role);
@@ -60,6 +80,10 @@ public class JobService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "jobDetail", key = "'job:' + #id"),
+            @CacheEvict(cacheNames = "jobSearch", allEntries = true)
+    })
     public JobDtos.JobResponse moderate(UUID id, String action) {
         Job job = requireJob(id);
         if ("approve".equalsIgnoreCase(action)) job.setStatus("PUBLISHED");
@@ -70,6 +94,10 @@ public class JobService {
     }
 
     @Transactional
+    @Caching(evict = {
+            @CacheEvict(cacheNames = "jobDetail", key = "'job:' + #id"),
+            @CacheEvict(cacheNames = "jobSearch", allEntries = true)
+    })
     public void delete(UUID id, UUID userId, String role) {
         Job job = requireJob(id);
         requireOwnerOrAdmin(job, userId, role);
@@ -77,25 +105,17 @@ public class JobService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(cacheNames = "jobDetail", key = "'job:' + #id")
     public JobDtos.JobResponse get(UUID id) { return toResponse(requireJob(id)); }
 
     @Transactional(readOnly = true)
-    public Page<JobDtos.JobResponse> search(String q, String location, String workMode, String employmentType,
-                                            String status, String skill, Pageable pageable) {
-        Page<Job> jobs;
-        if (status != null && !status.isBlank()) jobs = jobRepository.findByStatus(status, pageable);
-        else jobs = jobRepository.findAll(pageable);
-        var stream = jobs.stream();
-        if (q != null && !q.isBlank()) {
-            String ql = q.toLowerCase();
-            stream = stream.filter(j -> contains(j.getTitle(), ql) || contains(j.getCompanyName(), ql) || contains(j.getDescription(), ql));
-        }
-        if (location != null && !location.isBlank()) stream = stream.filter(j -> contains(j.getLocation(), location));
-        if (workMode != null && !workMode.isBlank()) stream = stream.filter(j -> workMode.equalsIgnoreCase(j.getWorkMode()));
-        if (employmentType != null && !employmentType.isBlank()) stream = stream.filter(j -> employmentType.equalsIgnoreCase(j.getEmploymentType()));
-        if (skill != null && !skill.isBlank()) stream = stream.filter(j -> j.getRequiredSkills().stream().anyMatch(s -> s.equalsIgnoreCase(skill)));
-        List<JobDtos.JobResponse> content = stream.map(this::toResponse).toList();
-        return new org.springframework.data.domain.PageImpl<>(content, pageable, jobs.getTotalElements());
+    @Cacheable(cacheNames = "jobSearch", key =
+            "#pageable.pageNumber + ':' + #pageable.pageSize + ':' + (#q?:'') + ':' + (#location?:'') + ':' + (#workMode?:'') + ':' + (#employmentType?:'') + ':' + (#status?:'') + ':' + (#skill?:'')")
+    public JobSearchResult search(String q, String location, String workMode, String employmentType,
+                                  String status, String skill, Pageable pageable) {
+        Specification<Job> spec = JobSpecifications.search(q, location, workMode, employmentType, status, skill);
+        Page<Job> page = jobRepository.findAll(spec, pageable);
+        return new JobSearchResult(page.getContent().stream().map(this::toResponse).toList(), page.getTotalElements());
     }
 
     @Transactional(readOnly = true)
@@ -119,10 +139,6 @@ public class JobService {
     private void requireOwnerOrAdmin(Job job, UUID userId, String role) {
         if ("ADMIN".equals(role)) return;
         if (!job.getRecruiterId().equals(userId)) throw new ApiException(HttpStatus.FORBIDDEN, "Not your job offer");
-    }
-
-    private boolean contains(String value, String query) {
-        return value != null && value.toLowerCase().contains(query.toLowerCase());
     }
 
     private void applyRequest(Job job, JobDtos.JobRequest req) {

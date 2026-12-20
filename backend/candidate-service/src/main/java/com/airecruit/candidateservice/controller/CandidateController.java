@@ -9,6 +9,10 @@ import com.airecruit.candidateservice.service.CandidateService;
 import com.airecruit.candidateservice.service.CvService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -92,10 +96,13 @@ public class CandidateController {
         requireStaff(identity);
         int safePage = Math.max(0, page);
         int safeSize = Math.min(100, Math.max(1, size));
-        List<CandidateDtos.ProfileResponse> all = candidateService.searchProfiles();
-        int from = Math.min(safePage * safeSize, all.size());
-        int to = Math.min(from + safeSize, all.size());
-        return ResponseEntity.ok(all.subList(from, to));
+        var pageable = PageRequest.of(safePage, safeSize, Sort.by(Sort.Direction.DESC, "createdAt"));
+        var result = candidateService.searchProfiles(pageable);
+        return ResponseEntity.ok()
+                .header("X-Total-Count", String.valueOf(result.total()))
+                .header("X-Page", String.valueOf(pageable.getPageNumber()))
+                .header("X-Size", String.valueOf(pageable.getPageSize()))
+                .body(new PageImpl<>(result.content(), pageable, result.total()).getContent());
     }
 
     @GetMapping("/{id}")
