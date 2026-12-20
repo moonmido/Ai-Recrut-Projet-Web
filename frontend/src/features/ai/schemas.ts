@@ -23,7 +23,7 @@ export type GenerateDescriptionInput = z.infer<typeof generateDescriptionSchema>
 
 /** Mirrors backend ImproveDescriptionRequest (description @NotBlank). */
 export const improveDescriptionSchema = z.object({
-  description: z.string().trim().min(1, 'Description is required').max(10000),
+  description: z.string().trim().min(1, 'Description is required'),
 })
 
 export type ImproveDescriptionInput = z.infer<typeof improveDescriptionSchema>

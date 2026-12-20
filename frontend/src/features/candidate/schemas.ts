@@ -12,12 +12,14 @@ export const profileUpdateSchema = z.object({
   phone: z.string().trim().max(50, 'At most 50 characters'),
   location: z.string().trim().max(200, 'At most 200 characters'),
   yearsExperience: z.number().int().min(0, 'Cannot be negative').max(100, 'Enter a realistic value').nullable(),
-  preferredJobType: z.string().trim().max(200),
-  preferredWorkMode: z.string().trim().max(200),
+  // preferred* and profile URLs have no backend @Size cap — leave uncapped
+  // (URLs legitimately exceed 200 chars) so the UI never rejects valid input.
+  preferredJobType: z.string().trim(),
+  preferredWorkMode: z.string().trim(),
   preferredLocation: z.string().trim(),
-  linkedinUrl: z.string().trim().max(200, 'At most 200 characters'),
-  githubUrl: z.string().trim().max(200, 'At most 200 characters'),
-  portfolioUrl: z.string().trim().max(200, 'At most 200 characters'),
+  linkedinUrl: z.string().trim(),
+  githubUrl: z.string().trim(),
+  portfolioUrl: z.string().trim(),
 })
 
 export type ProfileUpdateInput = z.infer<typeof profileUpdateSchema>

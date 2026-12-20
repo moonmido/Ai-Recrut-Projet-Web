@@ -117,3 +117,17 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Respect users who prefer reduced motion: stop pulsing skeletons and
+   transitions. Dark-mode tokens above were checked for contrast
+   (muted-foreground >= ~4.5:1 on background in both themes). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

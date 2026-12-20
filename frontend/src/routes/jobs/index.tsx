@@ -1,6 +1,7 @@
 import { Link, createFileRoute } from '@tanstack/react-router'
 import { ChevronLeft, ChevronRight, SearchX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { EmptyState, ErrorState } from '@/components/state'
 import { JobCard } from '@/features/jobs/components/job-card'
 import { JobListSkeleton } from '@/features/jobs/components/job-list-skeleton'
 import { JobSearchForm } from '@/features/jobs/components/job-search-form'
@@ -21,17 +22,9 @@ export const Route = createFileRoute('/jobs/')({
       <JobListSkeleton />
     </div>
   ),
-  errorComponent: ({ error }) => (
+  errorComponent: ({ error, reset }) => (
     <div className="mx-auto max-w-6xl px-4 py-16">
-      <h1 className="text-2xl font-bold tracking-tight">Jobs unavailable</h1>
-      <p role="alert" className="mt-2 max-w-xl text-muted-foreground">
-        {(error instanceof Error && error.message) || 'We could not load jobs right now. Please try again in a moment.'}
-      </p>
-      <Button asChild variant="outline" className="mt-4">
-        <Link to="/jobs" search={{ page: 0 }}>
-          Try again
-        </Link>
-      </Button>
+      <ErrorState title="Jobs unavailable" error={error} onRetry={reset} />
     </div>
   ),
   component: JobsPage,
@@ -67,18 +60,18 @@ function JobsPage() {
 
       <section aria-label="Job results" className="mt-8">
         {jobs.length === 0 ? (
-          <div className="flex flex-col items-center gap-3 rounded-xl border bg-card px-6 py-16 text-center shadow-sm">
-            <SearchX className="size-10 text-muted-foreground" aria-hidden />
-            <h2 className="text-lg font-semibold">No jobs match your search</h2>
-            <p className="max-w-md text-sm text-muted-foreground">
-              Try removing a filter or two — some filters (like salary) only narrow the current page of results.
-            </p>
+          <EmptyState
+            className="py-16"
+            icon={<SearchX className="size-10 text-muted-foreground" aria-hidden />}
+            title="No jobs match your search"
+            description="Try removing a filter or two — some filters (like salary) only narrow the current page of results."
+          >
             <Button asChild variant="outline">
               <Link to="/jobs" search={{ page: 0 }}>
                 Clear all filters
               </Link>
             </Button>
-          </div>
+          </EmptyState>
         ) : (
           <>
             <p className="mb-4 text-sm text-muted-foreground">
