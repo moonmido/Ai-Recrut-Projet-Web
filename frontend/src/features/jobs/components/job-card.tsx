@@ -14,10 +14,10 @@ export function JobCard({ job }: { job: JobResponse }) {
   const skills = job.requiredSkills ?? []
 
   return (
-    <Card className="h-full">
+    <Card className="h-full transition duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5">
       <CardHeader>
         <CardTitle>
-          <Link to="/jobs/$jobId" params={{ jobId: job.id }} className="hover:underline">
+          <Link to="/jobs/$jobId" params={{ jobId: job.id }} className="transition-colors hover:text-primary">
             {job.title}
           </Link>
         </CardTitle>

@@ -33,20 +33,27 @@ export function AppHeader({ user }: { user: UserResponse | null }) {
   const navLinks = [{ label: 'Jobs', to: '/jobs' as const }, ...(user ? [{ label: 'Dashboard', to: '/dashboard' as const }] : [])]
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4">
-        <Link to="/" className="flex items-center gap-2 font-semibold">
-          <Briefcase className="size-5" />
-          <span>AI Recruitment</span>
+    <header className="sticky top-0 z-40 mx-auto w-full max-w-6xl px-4 pt-4 pb-3 sm:pt-5">
+      <div className="glass flex h-16 items-center justify-between gap-4 rounded-full px-3 shadow-sm sm:px-5">
+        <Link to="/" className="group flex items-center gap-2.5 font-semibold">
+          <span className="grid size-9 place-items-center rounded-xl bg-gradient-to-br from-brand-olive to-brand-ink text-brand-cream shadow-sm transition-transform duration-300 group-hover:scale-105">
+            <Briefcase className="size-4.5" aria-hidden />
+          </span>
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[15px] font-semibold leading-none tracking-tight">AI Recruitment</span>
+            <span className="text-[9px] font-medium uppercase leading-none tracking-[0.16em] text-muted-foreground">
+              Talent, matched
+            </span>
+          </span>
         </Link>
 
-        <nav className="hidden items-center gap-4 md:flex">
+        <nav className="hidden items-center gap-1 rounded-full border bg-card/60 p-1 md:flex">
           {navLinks.map((link) => (
             <Link
               key={link.to}
               to={link.to}
-              className="text-sm text-muted-foreground hover:text-foreground"
-              activeProps={{ 'aria-current': 'page', className: 'text-sm font-medium text-foreground' }}
+              className="rounded-full px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              activeProps={{ 'aria-current': 'page', className: 'bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground' }}
             >
               {link.label}
             </Link>
@@ -58,16 +65,16 @@ export function AppHeader({ user }: { user: UserResponse | null }) {
           {user ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="Account menu">
-                  <Avatar>
-                    <AvatarFallback>{initials(user.email)}</AvatarFallback>
+                <Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu">
+                  <Avatar className="ring-primary/30 ring-2">
+                    <AvatarFallback className="bg-primary/10 text-primary">{initials(user.email)}</AvatarFallback>
                   </Avatar>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
+              <DropdownMenuContent align="end" className="w-56 rounded-xl">
                 <DropdownMenuLabel>
-                  <div className="flex flex-col">
-                    <span>{user.email}</span>
+                  <div className="flex flex-col gap-0.5">
+                    <span className="truncate">{user.email}</span>
                     <span className="text-xs font-normal text-muted-foreground capitalize">
                       {user.role.toLowerCase()}
                     </span>
@@ -81,45 +88,45 @@ export function AppHeader({ user }: { user: UserResponse | null }) {
             </DropdownMenu>
           ) : (
             <>
-              <Button variant="ghost" asChild className="hidden md:inline-flex">
+              <Button variant="ghost" asChild className="hidden rounded-full md:inline-flex">
                 <Link to="/login">Log in</Link>
               </Button>
-              <Button asChild className="hidden md:inline-flex">
-                <Link to="/register">Register</Link>
+              <Button asChild className="hidden rounded-full md:inline-flex">
+                <Link to="/register">Get started</Link>
               </Button>
             </>
           )}
 
           <Sheet>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden" aria-label="Open menu">
+              <Button variant="ghost" size="icon" className="rounded-full md:hidden" aria-label="Open menu">
                 <Menu />
               </Button>
             </SheetTrigger>
-            <SheetContent side="right" className="w-64 p-4">
+            <SheetContent side="right" className="w-72 p-5">
               <SheetTitle className="sr-only">Menu</SheetTitle>
-              <nav className="flex flex-col gap-2 pt-8">
+              <nav className="flex flex-col gap-2 pt-10">
                 {navLinks.map((link) => (
                   <Link
                     key={link.to}
                     to={link.to}
-                    className="text-sm"
-                    activeProps={{ 'aria-current': 'page', className: 'text-sm font-medium' }}
+                    className="rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+                    activeProps={{ 'aria-current': 'page', className: 'bg-accent font-medium text-foreground' }}
                   >
                     {link.label}
                   </Link>
                 ))}
                 {user ? (
-                  <Button variant="outline" onClick={handleLogout}>
+                  <Button variant="outline" onClick={handleLogout} className="mt-2">
                     <LogOut /> Log out ({user.email})
                   </Button>
                 ) : (
                   <>
-                    <Button variant="outline" asChild>
+                    <Button variant="outline" asChild className="mt-2">
                       <Link to="/login">Log in</Link>
                     </Button>
                     <Button asChild>
-                      <Link to="/register">Register</Link>
+                      <Link to="/register">Get started</Link>
                     </Button>
                   </>
                 )}
