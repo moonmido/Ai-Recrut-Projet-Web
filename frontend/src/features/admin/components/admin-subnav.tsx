@@ -15,9 +15,9 @@ export function AdminSubnav({ active }: { active: AdminSection }) {
       search={to === '/admin/jobs' ? { status: 'DRAFT' as const, page: 0 } : undefined}
       aria-current={active === key ? 'page' : undefined}
       className={cn(
-        'rounded-md px-3 py-1.5 text-sm font-medium',
+        'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
         active === key
-          ? 'bg-primary text-primary-foreground'
+          ? 'bg-primary text-primary-foreground shadow-sm'
           : 'text-muted-foreground hover:bg-accent hover:text-foreground',
       )}
     >
@@ -26,7 +26,7 @@ export function AdminSubnav({ active }: { active: AdminSection }) {
   )
 
   return (
-    <nav aria-label="Admin" className="flex gap-1">
+    <nav aria-label="Admin" className="flex w-fit flex-wrap gap-1 rounded-full border bg-card/60 p-1">
       {item('/admin', 'Overview', 'overview')}
       {item('/admin/users', 'Users', 'users')}
       {item('/admin/jobs', 'Jobs', 'jobs')}

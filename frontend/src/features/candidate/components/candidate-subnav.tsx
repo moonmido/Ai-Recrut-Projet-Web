@@ -14,9 +14,9 @@ export function CandidateSubnav({ active }: { active: CandidateSection }) {
       to={to}
       aria-current={active === key ? 'page' : undefined}
       className={cn(
-        'rounded-md px-3 py-1.5 text-sm font-medium',
+        'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
         active === key
-          ? 'bg-primary text-primary-foreground'
+          ? 'bg-primary text-primary-foreground shadow-sm'
           : 'text-muted-foreground hover:bg-accent hover:text-foreground',
       )}
     >
@@ -25,7 +25,7 @@ export function CandidateSubnav({ active }: { active: CandidateSection }) {
   )
 
   return (
-    <nav aria-label="Candidate" className="flex gap-1">
+    <nav aria-label="Candidate" className="flex w-fit flex-wrap gap-1 rounded-full border bg-card/60 p-1">
       {item('/candidate', 'Profile', 'profile')}
       {item('/candidate/cv', 'CV', 'cv')}
       {item('/candidate/my-applications', 'Applications', 'applications')}

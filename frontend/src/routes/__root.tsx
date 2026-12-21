@@ -76,9 +76,10 @@ function RootComponent() {
         <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
           <Outlet />
         </main>
-        <footer className="border-t py-6">
-          <div className="mx-auto max-w-6xl px-4 text-sm text-muted-foreground">
-            AI Recruitment Platform — decision support only; hiring decisions are made by people.
+        <footer className="mt-8 border-t border-border/70 py-8">
+          <div className="mx-auto flex max-w-6xl flex-col gap-1.5 px-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-medium text-foreground">AI Recruitment Platform</span>
+            <span>Decision support only — hiring decisions are made by people.</span>
           </div>
         </footer>
       </div>
