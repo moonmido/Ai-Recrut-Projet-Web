@@ -1,5 +1,6 @@
 package com.airecruit.candidateservice.config;
 
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -26,7 +27,12 @@ public class CacheConfig implements CachingConfigurer {
 
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory, ObjectMapper objectMapper) {
-        var json = new GenericJackson2JsonRedisSerializer(objectMapper);
+        // Default typing is required so cached records deserialize to their real types
+        // instead of LinkedHashMap (EVERYTHING also covers final record classes).
+        ObjectMapper cacheMapper = objectMapper.copy().activateDefaultTyping(
+                objectMapper.getPolymorphicTypeValidator(),
+                ObjectMapper.DefaultTyping.EVERYTHING, JsonTypeInfo.As.PROPERTY);
+        var json = new GenericJackson2JsonRedisSerializer(cacheMapper);
         var defaults = RedisCacheConfiguration.defaultCacheConfig()
                 .entryTtl(Duration.ofSeconds(30))
                 .serializeValuesWith(RedisSerializationContext.SerializationPair.fromSerializer(json))
