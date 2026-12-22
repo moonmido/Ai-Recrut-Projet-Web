@@ -7,5 +7,6 @@ import java.util.UUID;
 
 public interface LanguageRepository extends JpaRepository<Language, UUID> {
     List<Language> findByCandidateId(UUID candidateId);
+    List<Language> findByCandidateIdIn(List<UUID> candidateIds);
     void deleteByCandidateId(UUID candidateId);
 }
