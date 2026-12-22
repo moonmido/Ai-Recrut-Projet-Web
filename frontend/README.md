@@ -60,15 +60,10 @@ than fabricating scores; the admin step needs a pre-provisioned ADMIN account
 (admins cannot self-register) via `-AdminEmail/-AdminPassword` or
 `SMOKE_ADMIN_EMAIL`/`SMOKE_ADMIN_PASSWORD`.
 
-> **Known backend issue found while verifying this script (2026-12-20):** against
-> `docker compose up -d --build`, `POST /auth/register` returns 500
-> ("Unexpected server error") — also when calling auth-service/candidate-service
-> directly inside the compose network, so it is not a gateway/frontend issue.
-> Each service's `GlobalExceptionHandler.handleOther` swallows the exception
-> without logging, so no stack trace is available. This predates the frontend
-> (Docker runtime was never verified for the backend) and is out of scope for
-> Phase 8; the smoke script correctly reports it as FAIL at the register step.
-> Follow-up: log the exception in `handleOther`, then debug register.
+> **Note (2026-12-22):** earlier runs of this script reported a 500 on
+> `POST /auth/register` under Windows PowerShell 5.1 because `-d` stripped the
+> JSON quotes before `curl.exe` sent the body. The script now passes JSON via a
+> temp file (`--data-binary @file`), and registration succeeds (201).
 
 ## Hardening notes (Phase 8)
 

@@ -46,12 +46,17 @@ function Invoke-Api {
   $url = "$BaseUrl$Path"
   $args = @('-s', '-X', $Method, '-w', "`n%{http_code}")
   if ($Token) { $args += @('-H', "Authorization: Bearer $Token") }
+  $bodyFile = $null
   if ($FormFile) {
     $args += @('-F', "file=@$FormFile;type=application/pdf")
   } elseif ($null -ne $Body) {
-    $args += @('-H', 'Content-Type: application/json', '-d', ($Body | ConvertTo-Json -Compress -Depth 6))
+    # PowerShell 5.1 strips quotes from native-argument JSON; pass via file instead.
+    $bodyFile = Join-Path $env:TEMP "airecruit-smoke-body-$([guid]::NewGuid().ToString('N')).json"
+    [IO.File]::WriteAllText($bodyFile, ($Body | ConvertTo-Json -Compress -Depth 6), (New-Object Text.UTF8Encoding($false)))
+    $args += @('-H', 'Content-Type: application/json', '--data-binary', "@$bodyFile")
   }
   $raw = (& curl.exe @args $url) -join "`n"
+  if ($bodyFile) { Remove-Item $bodyFile -ErrorAction SilentlyContinue }
   $lines = $raw -split "`n"
   $code = [int]($lines[-1].Trim())
   $text = ($lines[0..($lines.Count - 2)]) -join "`n"
